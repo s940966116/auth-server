@@ -1,12 +1,14 @@
 import express, { type ErrorRequestHandler, type Express } from 'express'
+import type { Store } from 'express-rate-limit'
 import helmet from 'helmet'
 import type Provider from 'oidc-provider'
 import type { Config } from './config.ts'
 import type { Db } from './db.ts'
+import { createInteractionRouter } from './interaction/router.ts'
 
-export type AppDeps = { config: Config; db: Db; provider: Provider }
+export type AppDeps = { config: Config; db: Db; provider: Provider; rateLimitStore?: Store }
 
-export function createApp({ db, provider }: AppDeps): Express {
+export function createApp({ config, db, provider, rateLimitStore }: AppDeps): Express {
   const app = express()
   app.disable('x-powered-by')
   app.set('trust proxy', 'loopback')
@@ -29,6 +31,8 @@ export function createApp({ db, provider }: AppDeps): Express {
     }
   })
 
+  api.use(createInteractionRouter({ config, db, provider, rateLimitStore }))
+
   api.use((_req, res) => {
     res.status(404).json({ error: 'NOT_FOUND' })
   })
@@ -36,8 +40,13 @@ export function createApp({ db, provider }: AppDeps): Express {
   app.use('/api', api)
 
   const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
-    const status = typeof error?.status === 'number' && error.status >= 400 && error.status < 500 ? error.status : 500
-    res.status(status).json({ error: status === 500 ? 'INTERNAL_ERROR' : 'BAD_REQUEST' })
+    const isClientError = typeof error?.status === 'number' && error.status >= 400 && error.status < 500
+    if (isClientError) {
+      res.status(400).json({ error: 'INVALID_REQUEST' })
+      return
+    }
+    console.error(error)
+    res.status(500).json({ error: 'INTERNAL_ERROR' })
   }
   app.use(errorHandler)
 
