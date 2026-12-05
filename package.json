@@ -13,6 +13,7 @@
     "db:migrate:test": "prisma migrate deploy --config prisma.test.config.ts",
     "db:generate": "prisma generate",
     "user:create": "tsx --env-file-if-exists=.env scripts/create-user.ts",
+    "keys:generate": "tsx scripts/generate-keys.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

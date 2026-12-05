@@ -1,14 +1,21 @@
 import express, { type ErrorRequestHandler, type Express } from 'express'
 import helmet from 'helmet'
+import type Provider from 'oidc-provider'
 import type { Config } from './config.ts'
 import type { Db } from './db.ts'
 
-export type AppDeps = { config: Config; db: Db }
+export type AppDeps = { config: Config; db: Db; provider: Provider }
 
-export function createApp({ db }: AppDeps): Express {
+export function createApp({ db, provider }: AppDeps): Express {
   const app = express()
   app.disable('x-powered-by')
-  app.use(helmet())
+  app.set('trust proxy', 'loopback')
+
+  const secureHeaders = helmet()
+  const secureHeadersNoCsp = helmet({ contentSecurityPolicy: false })
+  app.use((req, res, next) => (req.path.startsWith('/oidc') ? secureHeadersNoCsp : secureHeaders)(req, res, next))
+
+  app.use('/oidc', provider.callback())
 
   const api = express.Router()
   api.use(express.json({ limit: '10kb' }))

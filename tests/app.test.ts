@@ -1,11 +1,19 @@
 import request from 'supertest'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.ts'
+import { createProvider } from '../src/oidc/provider.ts'
 import { testDb } from './helpers/db.ts'
 import { testConfig } from './helpers/env.ts'
+import { testJwks } from './helpers/keys.ts'
 
 const db = testDb()
-const app = createApp({ config: testConfig(), db })
+let app: ReturnType<typeof createApp>
+
+beforeAll(async () => {
+  const config = testConfig()
+  const provider = createProvider({ config, db, jwks: await testJwks() })
+  app = createApp({ config, db, provider })
+})
 
 afterAll(async () => {
   await db.$disconnect()
