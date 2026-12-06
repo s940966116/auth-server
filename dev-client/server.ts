@@ -27,7 +27,6 @@ export function createDevClient({ issuer, clientSecret, baseUrl }: DevClientOpti
   const redirectUri = `${baseUrl}/callback`
   let configuration: Promise<oidc.Configuration> | undefined
 
-  // openid-client 預設拒絕非 HTTPS 的 issuer；這是本機開發工具，才明確允許。
   function getConfiguration(): Promise<oidc.Configuration> {
     configuration ??= oidc
       .discovery(new URL(issuer), CLIENT_ID, undefined, oidc.ClientSecretBasic(clientSecret), {
