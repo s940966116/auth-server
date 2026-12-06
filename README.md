@@ -67,6 +67,28 @@ npm run db:down
 docker volume rm auth-server_postgres-data
 ```
 
+## 測試用 client
+
+`dev-client/` 是只在開發時使用的 OIDC client，跑在 `http://localhost:4000`，用來從 client 的角度走一遍登入流程、示範 SSO。它的 client id 是 `dev-client`，密鑰就是 `.env` 裡的 `DEV_CLIENT_SECRET`。
+
+```bash
+npm run dev:client
+```
+
+需要 auth-server 和 `login` 的 Vite 開發伺服器都在執行，因為它是透過 `ISSUER`（`http://localhost:5173/oidc`）連到 auth-server 的。auth-server 連不上時，按「登入」會顯示「無法連線到 auth-server」。
+
+| 路徑 | 說明 |
+|---|---|
+| `GET /` | 未登入時顯示「登入」連結；登入後顯示 ID token 的欄位和 userinfo 的內容 |
+| `GET /login` | 產生 `state`、`nonce` 和 PKCE verifier，導到授權端點 |
+| `GET /callback` | 檢查 `state`，用 code 加 verifier 換 token，再呼叫 userinfo |
+| `POST /logout-local` | 「只登出這個 app」：只清掉 client 自己的 session，IdP 的 session 還在 |
+| `POST /logout` | 「完全登出」：導到 `/oidc/session/end`，IdP 的 session 也一起結束 |
+
+示範 SSO：登入後按「只登出這個 app」，再按「登入」，會直接回到已登入的畫面，不用再輸入帳密。改按「完全登出」之後再登入，就要重新輸入帳密。
+
+session 存在記憶體裡，重啟就會清掉。它允許非 HTTPS 的 issuer，只能用在本機開發。
+
 ## 測試
 
 測試用另一個資料庫 `star_auth_test`，資料庫第一次建立時會一併建好它（`docker/init.sql`）。
